@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📝 Guest Mode</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='assets/css/general_navbar.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='assets/css/user_mode.css') }}"
+    />
+    <style></style>
+  </head>
+  <body>
+    {% include "includes/general_navbar.html" %}
+
+    <div class="container my-4">
+      <div class="p-4 mb-4 rounded welcome-header">
+        <h4 class="mb-2" style="text-align: center">
+          👋 Welcome to <strong>Guest Mode</strong>!
+        </h4>
+        <p class="mb-0" style="text-align: center">
+          Your temporary digital notebook. Sign Up now to become part of our
+          Family.
+        </p>
+      </div>
+
+      <h1 class="mb-3">📝 Guest Notes</h1>
+      <input
+        type="text"
+        id="search-bar"
+        class="form-control mb-4"
+        placeholder="Search notes..."
+      />
+
+      <div
+        id="empty-message"
+        class="text-center text-muted mb-4"
+        style="display: none"
+      >
+        <h5>No notes yet 👀</h5>
+        <p>
+          Tap the <strong>+</strong> button below to create your first note.
+        </p>
+      </div>
+
+      <div id="notes-container" class="row g-3"></div>
+    </div>
+
+    <div class="fab-container">
+      <button id="fab-main" class="add-note-btn">+</button>
+      <div id="fab-options" class="fab-menu hidden">
+        <button
+          class="fab-option"
+          onclick="createNote('text')"
+          title="Text Note"
+        >
+          📝
+        </button>
+        <button
+          class="fab-option"
+          onclick="createNote('checklist')"
+          title="Checklist Note"
+        >
+          ☑️
+        </button>
+        <button
+          class="fab-option"
+          onclick="createNote('color')"
+          title="Color Note"
+        >
+          🎨
+        </button>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      function getNotesFromStorage() {
+        const notesCookie = document.cookie
+          .split("; ")
+          .find((row) => row.startsWith("guest_notes="));
+        if (notesCookie) {
+          try {
+            return JSON.parse(decodeURIComponent(notesCookie.split("=")[1]));
+          } catch (e) {
+            console.error("Error parsing notes from cookie:", e);
+          }
+        }
+        return [];
+      }
+
+      function saveNotesToStorage(notes) {
+        const notesString = JSON.stringify(notes);
+        const encodedNotes = encodeURIComponent(notesString);
+        const expires = new Date();
+        expires.setDate(expires.getDate() + 30);
+        document.cookie = `guest_notes=${encodedNotes}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`;
+      }
+
+      function generateNoteId() {
+        return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+      }
+
+      const fabMain = document.getElementById("fab-main");
+      const fabOptions = document.getElementById("fab-options");
+      const notesContainer = document.getElementById("notes-container");
+      const emptyMessage = document.getElementById("empty-message");
+      const searchBar = document.getElementById("search-bar");
+
+      let existingNotes = getNotesFromStorage();
+
+      fabMain.addEventListener("click", () => {
+        fabOptions.classList.toggle("hidden");
+        fabMain.classList.toggle("open");
+      });
+
+      const escapeHtml = (text) =>
+        text
+          ?.replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;") || "";
+
+      function getContrastColor(bgColor) {
+        if (!bgColor) return "#fff";
+        let r = parseInt(bgColor.substr(1, 2), 16);
+        let g = parseInt(bgColor.substr(3, 2), 16);
+        let b = parseInt(bgColor.substr(5, 2), 16);
+        let yiq = (r * 299 + g * 587 + b * 114) / 1000;
+        return yiq >= 128 ? "#000" : "#fff";
+      }
+
+      function saveNoteToStorage(noteId, updates) {
+        const noteIndex = existingNotes.findIndex((n) => n.id === noteId);
+        if (noteIndex !== -1) {
+          existingNotes[noteIndex] = {
+            ...existingNotes[noteIndex],
+            ...updates,
+          };
+          saveNotesToStorage(existingNotes);
+        }
+      }
+
+      function deleteNoteFromStorage(noteId) {
+        existingNotes = existingNotes.filter((n) => n.id !== noteId);
+        saveNotesToStorage(existingNotes);
+      }
+
+      function setupAutoSave(noteId, noteElement, noteType) {
+        const titleInput = noteElement.querySelector(".note-title");
+        let timeout;
+
+        const autoSave = () => {
+          saveNote(noteId, noteElement);
+        };
+
+        titleInput.addEventListener("input", () => {
+          clearTimeout(timeout);
+          timeout = setTimeout(autoSave, 2000);
+        });
+
+        if (noteType === "text" || noteType === "color") {
+          const contentArea = noteElement.querySelector(".note-content");
+          contentArea.addEventListener("input", () => {
+            clearTimeout(timeout);
+            timeout = setTimeout(autoSave, 2000);
+          });
+        }
+      }
+
+      function setupChecklistEvents(noteId, noteElement) {
+        const addBtn = noteElement.querySelector(".add-item-btn");
+        if (addBtn) {
+          addBtn.addEventListener("click", () => {
+            const container = noteElement.querySelector(".checklist-container");
+            container.insertAdjacentHTML(
+              "beforeend",
+              `<div class="checklist-item mb-2 p-2 rounded">
+                <div class="d-flex align-items-center gap-2">
+                  <input class="form-check-input checklist-checkbox" type="checkbox">
+                  <input type="text" class="form-control form-control-sm border-0 bg-transparent checklist-text" value="New Item" placeholder="Checklist item">
+                  <button class="btn btn-sm btn-danger delete-item-btn">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>`
+            );
+
+            const newDeleteBtn =
+              container.lastElementChild.querySelector(".delete-item-btn");
+            newDeleteBtn.addEventListener("click", function () {
+              const checklistItem = this.closest(".checklist-item");
+              checklistItem.remove();
+              saveChecklistNote(noteId, noteElement);
+            });
+          });
+        }
+
+        noteElement
+          .querySelectorAll(".delete-item-btn")
+          .forEach((deleteBtn) => {
+            deleteBtn.addEventListener("click", function () {
+              const checklistItem = this.closest(".checklist-item");
+              checklistItem.remove();
+              saveChecklistNote(noteId, noteElement);
+            });
+          });
+
+        noteElement
+          .querySelectorAll(".checklist-checkbox")
+          .forEach((checkbox) => {
+            checkbox.addEventListener("change", () =>
+              saveChecklistNote(noteId, noteElement)
+            );
+          });
+
+        noteElement.querySelectorAll(".checklist-text").forEach((textInput) => {
+          textInput.addEventListener("input", () =>
+            saveChecklistNote(noteId, noteElement)
+          );
+        });
+      }
+
+      function setupColorEvents(noteId, noteElement) {
+        const colorInput = noteElement.querySelector(".note-color");
+        const contentArea = noteElement.querySelector(".note-content");
+
+        colorInput.addEventListener("input", () => {
+          contentArea.style.background = colorInput.value;
+          contentArea.style.color = getContrastColor(colorInput.value);
+          saveNote(noteId, noteElement);
+        });
+      }
+
+      function saveChecklistNote(noteId, noteElement) {
+        const payload = {
+          type: "checklist",
+          title: noteElement.querySelector(".note-title").value,
+          content: "",
+          checklist: [],
+        };
+
+        noteElement.querySelectorAll(".checklist-item").forEach((itemDiv) => {
+          const textInput = itemDiv.querySelector(".checklist-text");
+          const checkbox = itemDiv.querySelector(".checklist-checkbox");
+
+          if (textInput && checkbox) {
+            payload.checklist.push({
+              text: textInput.value,
+              done: checkbox.checked,
+            });
+          }
+        });
+
+        saveNoteToStorage(noteId, payload);
+      }
+
+      function renderNoteCard(note) {
+        const div = document.createElement("div");
+        div.className = "note-card p-3 border rounded";
+        div.dataset.id = note.id;
+
+        let inner = `<input type="text" class="note-title mb-2 form-control" placeholder="Title" value="${escapeHtml(
+          note.title || ""
+        )}"/>`;
+
+        if (note.type === "text") {
+          inner += `<textarea class="note-content mb-2 form-control" placeholder="Your note..." style="min-height: 140px; height: 180px;">${escapeHtml(
+            note.content || ""
+          )}</textarea>`;
+        } else if (note.type === "color") {
+          inner += `<textarea class="note-content mb-2 form-control" style="background:${
+            note.color || "#000"
+          }; color:${getContrastColor(
+            note.color || "#000"
+          )}; min-height: 140px; height: 180px;">${escapeHtml(
+            note.content || ""
+          )}</textarea>
+                    <input type="color" class="note-color mb-2 form-control form-control-color" value="${
+                      note.color || "#000"
+                    }"/>`;
+        } else if (note.type === "checklist") {
+          inner += `<div class="checklist-container mb-2"></div>
+                    <button type="button" class="btn btn-sm btn-secondary mb-2 add-item-btn">+ Item</button>`;
+        }
+
+        inner += `<div class="note-actions mt-2">
+                    <button class="btn btn-primary btn-sm save-btn me-2">Save</button>
+                    <button class="btn btn-danger btn-sm delete-btn">Delete</button>
+                  </div>`;
+
+        div.innerHTML = inner;
+
+        if (note.type === "checklist" && Array.isArray(note.checklist)) {
+          const container = div.querySelector(".checklist-container");
+          note.checklist.forEach((item) => {
+            container.insertAdjacentHTML(
+              "beforeend",
+              `<div class="checklist-item mb-2 p-2 rounded">
+                <div class="d-flex align-items-center gap-2">
+                  <input class="form-check-input checklist-checkbox" type="checkbox" ${
+                    item.done ? "checked" : ""
+                  }>
+                  <input type="text" class="form-control form-control-sm border-0 bg-transparent checklist-text" value="${escapeHtml(
+                    item.text || ""
+                  )}" placeholder="Checklist item">
+                  <button class="btn btn-sm btn-danger delete-item-btn">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </div>`
+            );
+          });
+        }
+
+        setupAutoSave(note.id, div, note.type);
+
+        if (note.type === "checklist") {
+          setupChecklistEvents(note.id, div);
+        }
+
+        if (note.type === "color") {
+          setupColorEvents(note.id, div);
+        }
+
+        const saveBtn = div.querySelector(".save-btn");
+        saveBtn.addEventListener("click", () => saveNote(note.id, div, true));
+
+        div.querySelector(".delete-btn").addEventListener("click", () => {
+          if (!confirm("Delete this note?")) return;
+
+          deleteNoteFromStorage(note.id);
+          div.remove();
+          checkEmptyState();
+        });
+
+        return div;
+      }
+
+      function saveNote(noteId, noteElement, showFeedback = false) {
+        const note = existingNotes.find((n) => n.id === noteId);
+        if (!note) return;
+
+        const payload = {
+          type: note.type,
+          title: noteElement.querySelector(".note-title").value,
+          content: "",
+          color: null,
+          checklist: [],
+        };
+
+        if (note.type === "text" || note.type === "color") {
+          payload.content = noteElement.querySelector(".note-content").value;
+        }
+
+        if (note.type === "color") {
+          payload.color = noteElement.querySelector(".note-color").value;
+        }
+
+        if (note.type === "checklist") {
+          noteElement.querySelectorAll(".checklist-item").forEach((itemDiv) => {
+            const textInput = itemDiv.querySelector(".checklist-text");
+            const checkbox = itemDiv.querySelector(".checklist-checkbox");
+
+            if (textInput && checkbox) {
+              payload.checklist.push({
+                text: textInput.value,
+                done: checkbox.checked,
+              });
+            }
+          });
+        }
+
+        saveNoteToStorage(noteId, payload);
+
+        if (showFeedback) {
+          const saveBtn = noteElement.querySelector(".save-btn");
+          const originalText = saveBtn.textContent;
+          saveBtn.textContent = "✓ Saved";
+          saveBtn.style.background = "#28a745";
+
+          setTimeout(() => {
+            saveBtn.textContent = originalText;
+            saveBtn.style.background = "";
+          }, 1500);
+        }
+      }
+
+      function addNoteCard(note) {
+        notesContainer.prepend(renderNoteCard(note));
+        checkEmptyState();
+      }
+
+      function createNote(type) {
+        const newNote = {
+          id: generateNoteId(),
+          type: type,
+          title: "",
+          content: "",
+          color: type === "color" ? "#000000" : null,
+          checklist: type === "checklist" ? [] : null,
+          created_at: new Date().toISOString(),
+        };
+
+        existingNotes.push(newNote);
+        saveNotesToStorage(existingNotes);
+        addNoteCard(newNote);
+      }
+
+      if (Array.isArray(existingNotes)) {
+        existingNotes.sort(
+          (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+        );
+
+        existingNotes.forEach((note) => {
+          addNoteCard(note);
+        });
+      }
+
+      function checkEmptyState() {
+        emptyMessage.style.display =
+          notesContainer.children.length === 0 ? "block" : "none";
+      }
+
+      checkEmptyState();
+
+      searchBar.addEventListener("input", (e) => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll(".note-card").forEach((card) => {
+          const title =
+            card.querySelector(".note-title")?.value.toLowerCase() || "";
+          const content =
+            card.querySelector(".note-content")?.value.toLowerCase() || "";
+          const checklistText = Array.from(
+            card.querySelectorAll(".checklist-item input[type=text]")
+          )
+            .map((input) => input.value.toLowerCase())
+            .join(" ");
+          const shouldShow = (
+            title +
+            " " +
+            content +
+            " " +
+            checklistText
+          ).includes(q);
+          card.style.display = shouldShow ? "grid" : "none";
+        });
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        setTimeout(() => {
+          document.querySelectorAll(".alert").forEach((alert) => {
+            if (alert) {
+              alert.style.transition = "opacity 0.8s ease-in-out";
+              alert.style.opacity = "0";
+              setTimeout(() => alert?.remove(), 800);
+            }
+          });
+        }, 4000);
+      });
+    </script>
+  </body>
+</html>

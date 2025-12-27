@@ -1,0 +1,66 @@
+body {
+  background: linear-gradient(135deg, #e0f7fa, #fff);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.section-heading {
+  color: #0d6efd;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.user-card {
+  background: #fff;
+  border-radius: 15px;
+  padding: 20px;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.user-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+.user-image img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #0d6efd;
+  margin-bottom: 15px;
+}
+
+.user-details h5 {
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.user-details p {
+  font-size: 14px;
+  color: #555;
+  margin: 2px 0;
+}
+
+.card-actions {
+  margin-top: 15px;
+}
+
+.card-actions .btn {
+  width: 100%;
+}
+
+.no-users {
+  text-align: center;
+  padding: 40px;
+  background: #e3f2fd;
+  border-radius: 15px;
+  font-style: italic;
+  color: #1976d2;
+  font-weight: 500;
+}

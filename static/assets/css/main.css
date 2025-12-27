@@ -1,0 +1,12 @@
+.hello {
+  margin-top: 50px;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  color: brown;
+}
+
+.navbar {
+  margin-top: 50px;
+  border-radius: 100px;
+}

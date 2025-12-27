@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📝 My Notes</title>
+
+    <!-- Bootstrap -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='assets/css/user_mode.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='assets/css/general_navbar.css') }}"
+    />
+    <style>
+      .note-card {
+        min-width: 250px;
+        max-width: 400px;
+        width: 100%;
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+      }
+
+      .note-card input,
+      .note-card textarea {
+        width: 100%;
+      }
+
+      .note-content {
+        flex: 1;
+        resize: vertical;
+      }
+
+      .note-image {
+        max-height: 200px;
+        object-fit: contain;
+      }
+
+      .checklist-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        flex-shrink: 0;
+        filter: brightness(0.8) contrast(1.2);
+      }
+
+      .checklist-item input[type="checkbox"]:checked {
+        filter: brightness(1) contrast(1);
+        accent-color: #ff8ce6;
+      }
+
+      .checklist-item input[type="checkbox"]:checked + .checklist-text {
+        text-decoration: line-through;
+        opacity: 0.7;
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      .checklist-item:has(input[type="checkbox"]:checked) {
+        background: rgba(255, 140, 230, 0.15);
+        border-color: rgba(255, 140, 230, 0.3);
+      }
+
+      .delete-item-btn {
+        opacity: 0.6;
+        transition: all 0.2s ease;
+        border: none;
+        border-radius: 4px;
+        padding: 2px 6px !important;
+        font-size: 0.7rem;
+      }
+
+      .delete-item-btn:hover {
+        opacity: 1;
+        transform: scale(1.1);
+        background: #dc3545 !important;
+      }
+
+      .checklist-item:hover .delete-item-btn {
+        opacity: 0.8;
+      }
+
+      .category-badge {
+        font-size: 0.7rem;
+        padding: 0.2rem 0.5rem;
+      }
+
+      .category-work {
+        background-color: #ff6b6b;
+      }
+
+      .category-personal {
+        background-color: #4ecdc4;
+      }
+
+      .category-study {
+        background-color: #45b7d1;
+      }
+
+      .category-misc {
+        background-color: #96ceb4;
+      }
+
+      .category-filter {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 2px solid transparent;
+      }
+
+      .category-filter:hover {
+        transform: scale(1.05);
+      }
+
+      .category-filter.active {
+        border-color: #6a11cb;
+      }
+
+      .reminder-display {
+        font-size: 0.75rem;
+        color: #ff6b6b;
+        margin-top: 4px;
+      }
+
+      .reminder-modal .form-control {
+        margin-bottom: 10px;
+      }
+
+      .note-menu {
+        position: relative;
+      }
+
+      .note-menu-btn {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: all 0.2s ease;
+      }
+
+      .note-menu-btn:hover {
+        opacity: 1;
+      }
+
+      .note-menu-content {
+        display: none;
+        position: absolute;
+        top: 100%;
+        right: 0;
+        background: #1e1e2f;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        padding: 5px 0;
+        min-width: 120px;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .note-menu-content button {
+        background: none;
+        border: none;
+        color: #fff;
+        width: 100%;
+        text-align: left;
+        padding: 6px 10px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+
+      .note-menu-content button:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .note-menu.show .note-menu-content {
+        display: block;
+      }
+      .note-menu-btn {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: all 0.2s ease;
+        padding: 8px;
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+
+      @media (max-width: 768px) {
+        .note-menu-btn {
+          padding: 12px;
+          min-width: 48px;
+          min-height: 48px;
+        }
+
+        .note-menu-content {
+          min-width: 140px;
+        }
+
+        .note-menu-content button {
+          padding: 10px 12px;
+          font-size: 1rem;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    {% include "includes/navbar.html" %}
+
+    <div class="container my-3">
+      <div class="p-4 mb-4 rounded welcome-header">
+        <h4 class="mb-2" style="text-align: center">
+          👋 Welcome back, <strong>{{ session.username|capitalize }}</strong>!
+        </h4>
+        <p class="mb-0" style="text-align: center">
+          Your digital notebook awaits. Let your thoughts breathe.
+        </p>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>📝 My Notes</h1>
+        <div>
+          <button
+            class="btn btn-outline-secondary btn-sm"
+            id="show-all-categories"
+          >
+            Show All
+          </button>
+        </div>
+      </div>
+
+      <input
+        type="text"
+        id="search-bar"
+        class="form-control mb-3"
+        placeholder="Search notes..."
+      />
+
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <div class="category-filter active" data-category="all">
+          <span class="badge category-badge bg-primary">All</span>
+        </div>
+        <div class="category-filter" data-category="work">
+          <span class="badge category-badge category-work">Work</span>
+        </div>
+        <div class="category-filter" data-category="personal">
+          <span class="badge category-badge category-personal">Personal</span>
+        </div>
+        <div class="category-filter" data-category="study">
+          <span class="badge category-badge category-study">Study</span>
+        </div>
+        <div class="category-filter" data-category="misc">
+          <span class="badge category-badge category-misc">Misc</span>
+        </div>
+      </div>
+
+      <div
+        id="empty-message"
+        class="text-center text-muted mb-4"
+        style="display: none"
+      >
+        <h5>No notes yet 👀</h5>
+        <p>
+          Tap the <strong>+</strong> button below to create your first note.
+        </p>
+      </div>
+
+      <div id="notes-container" class="row g-3"></div>
+    </div>
+
+    <div class="modal fade" id="reminderModal" tabindex="-1">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-content reminder-modal">
+          <div class="modal-header">
+            <h5 class="modal-title">⏰ Set Reminder</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <input
+              type="datetime-local"
+              id="reminderDateTime"
+              class="form-control"
+            />
+            <button id="setReminderBtn" class="btn btn-primary w-100">
+              Set Reminder
+            </button>
+            <button
+              id="removeReminderBtn"
+              class="btn btn-outline-danger w-100 mt-2"
+            >
+              Remove Reminder
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fab-container">
+      <button id="fab-main" class="add-note-btn">+</button>
+      <div id="fab-options" class="fab-menu hidden">
+        <button
+          class="fab-option"
+          onclick="createNote('text')"
+          title="Text Note"
+        >
+          📝
+        </button>
+        <button
+          class="fab-option"
+          onclick="createNote('image')"
+          title="Image Note"
+        >
+          📸
+        </button>
+        <button
+          class="fab-option"
+          onclick="createNote('checklist')"
+          title="Checklist Note"
+        >
+          ☑️
+        </button>
+        <button
+          class="fab-option"
+          onclick="createNote('color')"
+          title="Color Note"
+        >
+          🎨
+        </button>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+
+      const fabMain = document.getElementById('fab-main');
+      const fabOptions = document.getElementById('fab-options');
+      const notesContainer = document.getElementById("notes-container");
+      const emptyMessage = document.getElementById("empty-message");
+      const searchBar = document.getElementById("search-bar");
+      const categoryFilters = document.querySelectorAll('.category-filter');
+      const showAllButton = document.getElementById('show-all-categories');
+      const reminderModal = new bootstrap.Modal(document.getElementById('reminderModal'));
+
+      let currentReminderNoteId = null;
+      let existingNotes = {{ user_notes|default([])|tojson }};
+      let currentCategory = 'all';
+      let reminderCheckInterval = null;
+
+      if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission();
+      }
+
+      const escapeHtml = (text) => text?.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") || '';
+
+      function getContrastColor(bgColor) {
+          if (!bgColor) return "#fff";
+          let r = parseInt(bgColor.substr(1, 2), 16);
+          let g = parseInt(bgColor.substr(3, 2), 16);
+          let b = parseInt(bgColor.substr(5, 2), 16);
+          let yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+          return (yiq >= 128) ? '#000' : '#fff';
+      }
+
+      function formatReminderDate(dateTimeString) {
+          if (!dateTimeString) return '';
+          const date = new Date(dateTimeString);
+          return date.toLocaleString();
+      }
+
+      function updateNoteInArray(noteId, updates) {
+          const noteIndex = existingNotes.findIndex(n => n.id === noteId);
+          if (noteIndex !== -1) {
+              existingNotes[noteIndex] = { ...existingNotes[noteIndex], ...updates };
+          }
+      }
+
+      function parseNoteData(note) {
+          return {
+              ...note,
+              pinned: Boolean(note.pinned),
+              reminder: note.reminder || null,
+              category: note.category || 'misc',
+              checklist: note.checklist || [],
+              image: note.filename ? `/user/uploads/${note.filename}` : null
+          };
+      }
+
+      function downloadNote(noteId, noteElement) {
+          const note = existingNotes.find(n => n.id === noteId);
+          if (!note) return;
+
+          let content = '';
+          let filename = '';
+
+          switch (note.type) {
+              case 'text':
+                  content = `${note.title || 'Untitled Note'}\n\n${note.content || ''}`;
+                  filename = `${(note.title || 'note').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+                  break;
+              case 'color':
+                  content = `${note.title || 'Untitled Note'}\n\n${note.content || ''}`;
+                  filename = `${(note.title || 'note').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+                  break;
+              case 'checklist':
+                  const checklistItems = note.checklist?.map(item => `${item.done ? '✅' : '☐'} ${item.text}`).join('\n') || '';
+                  content = `${note.title || 'Checklist'}\n\n${checklistItems}`;
+                  filename = `${(note.title || 'checklist').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+                  break;
+              case 'image':
+                  if (note.image || note.filename) {
+                      const imageUrl = note.image || `/user/uploads/${note.filename}`;
+                      const link = document.createElement('a');
+                      link.href = imageUrl;
+                      link.download = note.filename || 'note_image.jpg';
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      return;
+                  } else {
+                      content = `${note.title || 'Image Note'}\n\n[No image uploaded]`;
+                      filename = `${(note.title || 'image_note').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+                  }
+                  break;
+              default:
+                  content = `${note.title || 'Untitled Note'}\n\n${note.content || ''}`;
+                  filename = `${(note.title || 'note').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+          }
+
+          const blob = new Blob([content], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+
+          const downloadBtn = noteElement.querySelector('.download-btn');
+          const originalHTML = downloadBtn.innerHTML;
+          downloadBtn.innerHTML = '✓';
+          downloadBtn.style.background = '#28a745';
+          setTimeout(() => {
+              downloadBtn.innerHTML = originalHTML;
+              downloadBtn.style.background = '';
+          }, 1500);
+      }
+
+      function checkReminders() {
+          const now = new Date();
+          existingNotes.forEach(note => {
+              if (note.reminder) {
+                  const reminderTime = new Date(note.reminder);
+                  const timeDiff = reminderTime - now;
+
+
+                  if (timeDiff > 0 && timeDiff <= 60000) {
+                      showReminderNotification(note);
+                  }
+              }
+          });
+      }
+
+      function showReminderNotification(note) {
+
+          if ("Notification" in window && Notification.permission === "granted") {
+              new Notification(`⏰ Reminder: ${note.title || 'Untitled Note'}`, {
+                  body: note.content || 'Your reminder is due!',
+                  icon: '/favicon.ico'
+              });
+          }
+
+
+          const notification = document.createElement('div');
+          notification.className = 'alert alert-warning alert-dismissible fade show position-fixed';
+          notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);';
+          notification.innerHTML = `
+              <strong>⏰ Reminder!</strong> <br>
+              <strong>${note.title || 'Untitled Note'}</strong> <br>
+              <small>${note.content || 'Your reminder is due!'}</small>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          `;
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+              if (notification.parentNode) {
+                  notification.remove();
+              }
+          }, 10000);
+      }
+
+      function startReminderChecker() {
+          if (reminderCheckInterval) {
+              clearInterval(reminderCheckInterval);
+          }
+          reminderCheckInterval = setInterval(checkReminders, 30000);
+      }
+
+      function renderNoteCard(note) {
+          const div = document.createElement("div");
+          div.className = "note-card p-3 border rounded";
+          div.dataset.id = note.id;
+          div.dataset.category = note.category || 'misc';
+          div.dataset.pinned = note.pinned || false;
+
+          if (note.pinned) {
+              div.style.order = '-1';
+          }
+
+          const categoryClass = `category-${note.category || 'misc'}`;
+          const categoryDisplayName = note.category ? note.category.charAt(0).toUpperCase() + note.category.slice(1) : 'Misc';
+
+          let inner = `
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                  <input type="text" class="note-title form-control" placeholder="Title" value="${escapeHtml(note.title||'')}"/>
+                  <select class="category-select form-select form-select-sm" style="width: auto; max-width: 100px;">
+                      <option value="work" ${note.category === 'work' ? 'selected' : ''}>Work</option>
+                      <option value="personal" ${note.category === 'personal' ? 'selected' : ''}>Personal</option>
+                      <option value="study" ${note.category === 'study' ? 'selected' : ''}>Study</option>
+                      <option value="misc" ${!note.category || note.category === 'misc' ? 'selected' : ''}>Misc</option>
+                  </select>
+                  <div class="note-menu ms-2">
+                      <button class="note-menu-btn">⋮</button>
+                      <div class="note-menu-content">
+                          <button class="pin-menu-btn">${note.pinned ? 'Unpin 📍' : 'Pin 📌'}</button>
+                          <button class="reminder-menu-btn">${note.reminder ? 'Edit Reminder ⏰' : 'Set Reminder ⏱️'}</button>
+                      </div>
+                  </div>
+              </div>
+          `;
+
+          if (note.reminder) {
+              inner += `<div class="reminder-display"> ⏰ ${formatReminderDate(note.reminder)} </div>`;
+          }
+
+          if(note.type === 'text'){
+              inner += `<textarea class="note-content mb-2 form-control" placeholder="Your note...">${escapeHtml(note.content||'')}</textarea>`;
+          } else if(note.type === 'color'){
+              inner += `<textarea class="note-content mb-2 form-control" style="background:${note.color||'#000'}; color:${getContrastColor(note.color||'#000')}">${escapeHtml(note.content||'')}</textarea>
+                       <input type="color" class="note-color mb-2 form-control form-control-color" value="${note.color||'#000'}"/>`;
+          } else if(note.type === 'checklist'){
+              inner += `<div class="checklist-container mb-2"></div>
+                       <button type="button" class="btn btn-sm btn-secondary mb-2 add-item-btn">+ Item</button>`;
+          } else if(note.type === 'image'){
+              const imgSrc = note.image || (note.filename ? `/user/uploads/${note.filename}` : '');
+              inner += `<input type="file" class="note-file mb-2 form-control"/>
+                       ${imgSrc ? `<img src="${imgSrc}" class="note-image mb-2 img-fluid"/>` : ''}`;
+          }
+
+          inner += `
+              <div class="note-actions mt-2 d-flex justify-content-between align-items-center">
+                  <span class="badge ${categoryClass} category-badge">${categoryDisplayName}</span>
+                  <div>
+                      <button class="btn btn-success btn-sm download-btn me-2">💾</button>
+                      <button class="btn btn-primary btn-sm save-btn me-2">Save</button>
+                      <button class="btn btn-danger btn-sm delete-btn">Delete</button>
+                  </div>
+              </div>
+          `;
+
+          div.innerHTML = inner;
+
+
+          const menu = div.querySelector('.note-menu');
+          const menuBtn = menu.querySelector('.note-menu-btn');
+          const pinMenuBtn = menu.querySelector('.pin-menu-btn');
+          const reminderMenuBtn = menu.querySelector('.reminder-menu-btn');
+
+          menuBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              menu.classList.toggle('show');
+          });
+
+          menuBtn.addEventListener('touchstart', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              menu.classList.toggle('show');
+          });
+
+          pinMenuBtn.addEventListener('click', () => {
+              const isPinned = !note.pinned;
+              note.pinned = isPinned;
+              updateNoteInArray(note.id, { pinned: isPinned });
+              pinMenuBtn.textContent = isPinned ? 'Unpin 📍' : 'Pin 📌';
+              div.style.order = isPinned ? '-1' : '';
+              menu.classList.remove('show');
+              saveNote(note.id, div);
+          });
+
+          reminderMenuBtn.addEventListener('click', () => {
+              currentReminderNoteId = note.id;
+              const reminderInput = document.getElementById('reminderDateTime');
+
+              if (note.reminder) {
+                  const date = new Date(note.reminder);
+                  const localDateTime = date.toISOString().slice(0, 16);
+                  reminderInput.value = localDateTime;
+              } else {
+                  const now = new Date();
+                  now.setHours(now.getHours() + 1);
+                  reminderInput.value = now.toISOString().slice(0, 16);
+              }
+
+              menu.classList.remove('show');
+              reminderModal.show();
+          });
+
+          document.addEventListener('click', () => {
+              menu.classList.remove('show');
+          });
+
+
+          if(note.type === 'checklist' && Array.isArray(note.checklist)){
+              const container = div.querySelector(".checklist-container");
+              note.checklist.forEach(item => {
+                  container.insertAdjacentHTML("beforeend", `
+                      <div class="checklist-item mb-2 p-2 rounded" style="background: rgba(255,255,255,0.1);">
+                          <div class="d-flex align-items-center gap-2">
+                              <input class="form-check-input checklist-checkbox" type="checkbox" ${item.done?'checked':''}>
+                              <input type="text" class="form-control form-control-sm border-0 bg-transparent text-white checklist-text" value="${escapeHtml(item.text||'')}" placeholder="Checklist item">
+                              <button class="btn btn-sm btn-danger delete-item-btn">
+                                  <i class="fas fa-trash"></i>
+                              </button>
+                          </div>
+                      </div>
+                  `);
+              });
+          }
+
+          const addBtn = div.querySelector(".add-item-btn");
+          if(addBtn){
+              addBtn.addEventListener("click", () => {
+                  const container = div.querySelector(".checklist-container");
+                  container.insertAdjacentHTML("beforeend", `
+                      <div class="checklist-item mb-2 p-2 rounded" style="background: rgba(255,255,255,0.1);">
+                          <div class="d-flex align-items-center gap-2">
+                              <input class="form-check-input checklist-checkbox" type="checkbox">
+                              <input type="text" class="form-control form-control-sm border-0 bg-transparent text-white checklist-text" value="New Item" placeholder="Checklist item">
+                              <button class="btn btn-sm btn-danger delete-item-btn">
+                                  <i class="fas fa-trash"></i>
+                              </button>
+                          </div>
+                      </div>
+                  `);
+
+                  const newCheckbox = container.lastElementChild.querySelector('.checklist-checkbox');
+                  const newTextInput = container.lastElementChild.querySelector('.checklist-text');
+                  const newDeleteBtn = container.lastElementChild.querySelector('.delete-item-btn');
+
+                  newCheckbox.addEventListener('change', () => saveNote(note.id, div));
+                  newTextInput.addEventListener('input', () => saveNote(note.id, div));
+                  newDeleteBtn.addEventListener('click', function() {
+                      const checklistItem = this.closest('.checklist-item');
+                      checklistItem.remove();
+                      saveNote(note.id, div);
+                  });
+              });
+          }
+
+          div.querySelectorAll('.delete-item-btn').forEach(deleteBtn => {
+              deleteBtn.addEventListener('click', function() {
+                  const checklistItem = this.closest('.checklist-item');
+                  checklistItem.remove();
+                  saveNote(note.id, div);
+              });
+          });
+
+          div.querySelectorAll('.checklist-checkbox').forEach(checkbox => {
+              checkbox.addEventListener('change', () => saveNote(note.id, div));
+          });
+
+          div.querySelectorAll('.checklist-text').forEach(textInput => {
+              textInput.addEventListener('input', () => saveNote(note.id, div));
+          });
+
+
+          div.querySelector(".download-btn").addEventListener("click", () => downloadNote(note.id, div));
+
+
+          const categorySelect = div.querySelector(".category-select");
+          categorySelect.addEventListener("change", () => {
+              div.dataset.category = categorySelect.value;
+              const categoryBadge = div.querySelector('.category-badge');
+              categoryBadge.className = `badge category-${categorySelect.value} category-badge`;
+              categoryBadge.textContent = categorySelect.value.charAt(0).toUpperCase() + categorySelect.value.slice(1);
+              updateNoteInArray(note.id, { category: categorySelect.value });
+              saveNote(note.id, div);
+              applyCategoryFilter();
+          });
+
+
+          async function saveNote(noteId, noteElement, showFeedback = false) {
+              const payload = {
+                  type: note.type,
+                  title: noteElement.querySelector(".note-title").value,
+                  content: "",
+                  category: noteElement.querySelector(".category-select").value,
+                  pinned: note.pinned || false,
+                  reminder: note.reminder || null
+              };
+
+              if(note.type === 'text' || note.type === 'color'){
+                  payload.content = noteElement.querySelector(".note-content").value;
+              }
+              if(note.type === 'color'){
+                  payload.color = noteElement.querySelector(".note-color").value;
+              }
+              if(note.type === 'checklist'){
+                  payload.checklist = [];
+                  noteElement.querySelectorAll(".checklist-item").forEach(itemDiv => {
+                      const textInput = itemDiv.querySelector(".checklist-text");
+                      const checkbox = itemDiv.querySelector(".checklist-checkbox");
+                      if (textInput && checkbox) {
+                          payload.checklist.push({
+                              text: textInput.value,
+                              done: checkbox.checked
+                          });
+                      }
+                  });
+              }
+              if(note.type === 'image' && note.filename){
+                  payload.filename = note.filename;
+              }
+
+              try {
+                  const response = await fetch(`/user/notes/${noteId}`, {
+                      method: "PUT",
+                      headers: {"Content-Type": "application/json"},
+                      body: JSON.stringify(payload)
+                  });
+
+                  if (response.ok) {
+                      Object.assign(note, payload);
+                      updateNoteInArray(note.id, payload);
+
+                      if (showFeedback) {
+                          const saveBtn = noteElement.querySelector('.save-btn');
+                          const originalText = saveBtn.textContent;
+                          saveBtn.textContent = '✓ Saved';
+                          saveBtn.style.background = '#28a745';
+                          setTimeout(() => {
+                              saveBtn.textContent = originalText;
+                              saveBtn.style.background = '';
+                          }, 1500);
+                      }
+                  }
+              } catch (error) {
+                  console.error('Error saving note:', error);
+                  if (showFeedback) {
+                      const saveBtn = noteElement.querySelector('.save-btn');
+                      saveBtn.textContent = '✗ Error';
+                      saveBtn.style.background = '#dc3545';
+                      setTimeout(() => {
+                          saveBtn.textContent = 'Save';
+                          saveBtn.style.background = '';
+                      }, 2000);
+                  }
+              }
+          }
+
+          const saveBtn = div.querySelector(".save-btn");
+          saveBtn.addEventListener("click", () => saveNote(note.id, div, true));
+
+
+          if(note.type === 'text'){
+              const contentArea = div.querySelector(".note-content");
+              let timeout;
+              const autoSave = () => {
+                  saveNote(note.id, div);
+              };
+              contentArea.addEventListener("input", () => {
+                  clearTimeout(timeout);
+                  timeout = setTimeout(autoSave, 5000);
+              });
+          }
+
+
+          if(note.type === 'checklist'){
+              const container = div.querySelector(".checklist-container");
+              let timeout;
+              const autoSave = () => {
+                  saveNote(note.id, div);
+              };
+
+              const setupChecklistAutosave = () => {
+                  container.querySelectorAll('.checklist-text').forEach(textInput => {
+                      textInput.addEventListener('input', () => {
+                          clearTimeout(timeout);
+                          timeout = setTimeout(autoSave, 5000);
+                      });
+                  });
+                  container.querySelectorAll('.checklist-checkbox').forEach(checkbox => {
+                      checkbox.addEventListener('change', () => {
+                          clearTimeout(timeout);
+                          timeout = setTimeout(autoSave, 5000);
+                      });
+                  });
+              };
+
+              setupChecklistAutosave();
+
+              const originalAddBtn = div.querySelector(".add-item-btn");
+              if(originalAddBtn){
+                  const originalClick = originalAddBtn.onclick;
+                  originalAddBtn.onclick = function() {
+                      if(originalClick) originalClick();
+                      setTimeout(setupChecklistAutosave, 0);
+                  };
+              }
+          }
+
+
+          const titleInput = div.querySelector(".note-title");
+          let titleTimeout;
+          titleInput.addEventListener("input", () => {
+              clearTimeout(titleTimeout);
+              titleTimeout = setTimeout(() => saveNote(note.id, div), 5000);
+          });
+
+
+          if(note.type === 'color'){
+              const colorInput = div.querySelector(".note-color");
+              const contentArea = div.querySelector(".note-content");
+              contentArea.style.background = colorInput.value;
+              contentArea.style.color = getContrastColor(colorInput.value);
+
+              let timeout;
+              const autoSave = () => {
+                  saveNote(note.id, div);
+              };
+
+              colorInput.addEventListener("input", () => {
+                  contentArea.style.background = colorInput.value;
+                  contentArea.style.color = getContrastColor(colorInput.value);
+                  clearTimeout(timeout);
+                  timeout = setTimeout(autoSave, 5000);
+              });
+
+              contentArea.addEventListener("input", () => {
+                  clearTimeout(timeout);
+                  timeout = setTimeout(autoSave, 5000);
+              });
+          }
+
+
+          if(note.type === 'image'){
+              const fileInput = div.querySelector(".note-file");
+              fileInput.addEventListener("change", async () => {
+                  if(fileInput.files.length > 0){
+                      const formData = new FormData();
+                      formData.append("note_file", fileInput.files[0]);
+                      const resImg = await fetch("/user/upload_image", { method:"POST", body: formData });
+                      const dataImg = await resImg.json();
+
+                      let imgTag = div.querySelector(".note-image");
+                      if(!imgTag){
+                          imgTag = document.createElement("img");
+                          imgTag.className = "note-image img-fluid mb-2";
+                          fileInput.insertAdjacentElement("afterend", imgTag);
+                      }
+                      imgTag.src = `/user/uploads/${dataImg.filename}`;
+                      note.filename = dataImg.filename;
+                      updateNoteInArray(note.id, { filename: dataImg.filename });
+                      fileInput.value = '';
+                      saveNote(note.id, div);
+                  }
+              });
+          }
+
+
+          div.querySelector(".delete-btn").addEventListener("click", async () => {
+              if(!confirm("Delete this note?")) return;
+              const res = await fetch(`/user/notes/${note.id}`, {method:"DELETE"});
+              if(res.ok) {
+                  existingNotes = existingNotes.filter(n => n.id !== note.id);
+                  div.remove();
+                  checkEmptyState();
+                  applyCategoryFilter();
+              }
+          });
+
+          return div;
+      }
+
+      function addNoteCard(note){
+          notesContainer.prepend(renderNoteCard(note));
+          checkEmptyState();
+          applyCategoryFilter();
+      }
+
+      async function createNote(type){
+          const activeCategory = currentCategory === 'all' ? 'misc' : currentCategory;
+          const res = await fetch("/user/notes", {
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body: JSON.stringify({
+                  type,
+                  title:"",
+                  content:"",
+                  category: activeCategory,
+                  pinned: false,
+                  reminder: null
+              })
+          });
+          const newNote = await res.json();
+          const parsedNote = parseNoteData(newNote);
+          existingNotes.push(parsedNote);
+          addNoteCard(parsedNote);
+      }
+
+
+      document.getElementById('setReminderBtn').addEventListener('click', async () => {
+          const reminderDateTime = document.getElementById('reminderDateTime').value;
+          if (!reminderDateTime) return;
+
+          const noteElement = document.querySelector(`[data-id="${currentReminderNoteId}"]`);
+          if (!noteElement) return;
+
+          const note = existingNotes.find(n => n.id === currentReminderNoteId);
+          if (note) {
+              const reminderDate = new Date(reminderDateTime);
+              const reminderISO = reminderDate.toISOString();
+
+              note.reminder = reminderISO;
+              updateNoteInArray(note.id, { reminder: reminderISO });
+
+              let reminderDisplay = noteElement.querySelector('.reminder-display');
+              if (!reminderDisplay) {
+                  reminderDisplay = document.createElement('div');
+                  reminderDisplay.className = 'reminder-display';
+                  const titleInput = noteElement.querySelector('.note-title');
+                  titleInput.parentNode.insertBefore(reminderDisplay, titleInput.nextSibling);
+              }
+              reminderDisplay.textContent = ` ⏰ ${formatReminderDate(note.reminder)}`;
+
+              const reminderMenuBtn = noteElement.querySelector('.reminder-menu-btn');
+              reminderMenuBtn.textContent = 'Edit Reminder ⏰';
+
+              await saveNote(currentReminderNoteId, noteElement);
+              reminderModal.hide();
+              startReminderChecker();
+          }
+      });
+
+      document.getElementById('removeReminderBtn').addEventListener('click', async () => {
+          const noteElement = document.querySelector(`[data-id="${currentReminderNoteId}"]`);
+          if (!noteElement) return;
+
+          const note = existingNotes.find(n => n.id === currentReminderNoteId);
+          if (note) {
+              note.reminder = null;
+              updateNoteInArray(note.id, { reminder: null });
+
+              const reminderDisplay = noteElement.querySelector('.reminder-display');
+              if (reminderDisplay) {
+                  reminderDisplay.remove();
+              }
+
+              const reminderMenuBtn = noteElement.querySelector('.reminder-menu-btn');
+              reminderMenuBtn.textContent = 'Set Reminder ⏱️';
+
+              await saveNote(currentReminderNoteId, noteElement);
+              reminderModal.hide();
+          }
+      });
+
+
+      fabMain.addEventListener('click', () => {
+          fabOptions.classList.toggle('hidden');
+          fabMain.classList.toggle('open');
+      });
+
+
+      if(Array.isArray(existingNotes)){
+          existingNotes = existingNotes.map(note => parseNoteData(note));
+          existingNotes.sort((a, b) => {
+              if (a.pinned && !b.pinned) return -1;
+              if (!a.pinned && b.pinned) return 1;
+              return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+          });
+          existingNotes.forEach(note => {
+              addNoteCard(note);
+          });
+      }
+
+      checkEmptyState();
+
+      function checkEmptyState(){
+          const visibleNotes = Array.from(notesContainer.children).filter(
+              child => child.style.display !== 'none'
+          );
+          emptyMessage.style.display = visibleNotes.length === 0 ? "block" : "none";
+      }
+
+      function applyCategoryFilter() {
+          const notes = document.querySelectorAll('.note-card');
+          notes.forEach(note => {
+              if (currentCategory === 'all' || note.dataset.category === currentCategory) {
+                  note.style.display = 'flex';
+              } else {
+                  note.style.display = 'none';
+              }
+          });
+          checkEmptyState();
+      }
+
+
+      categoryFilters.forEach(filter => {
+          filter.addEventListener('click', () => {
+              categoryFilters.forEach(f => f.classList.remove('active'));
+              filter.classList.add('active');
+              currentCategory = filter.dataset.category;
+              applyCategoryFilter();
+          });
+      });
+
+      showAllButton.addEventListener('click', () => {
+          categoryFilters.forEach(f => f.classList.remove('active'));
+          document.querySelector('[data-category="all"]').classList.add('active');
+          currentCategory = 'all';
+          applyCategoryFilter();
+      });
+
+
+      searchBar.addEventListener("input", e => {
+          const q = e.target.value.toLowerCase();
+          document.querySelectorAll(".note-card").forEach(card => {
+              if (card.style.display === 'none' && currentCategory !== 'all' && card.dataset.category !== currentCategory) {
+                  return;
+              }
+              const title = card.querySelector(".note-title")?.value.toLowerCase() || "";
+              const content = card.querySelector(".note-content")?.value.toLowerCase() || "";
+              const checklistText = Array.from(card.querySelectorAll(".checklist-item input[type=text]"))
+                  .map(input => input.value.toLowerCase())
+                  .join(" ");
+              const shouldShow = (title + " " + content + " " + checklistText).includes(q);
+              card.style.display = shouldShow ? "flex" : "none";
+          });
+          checkEmptyState();
+      });
+
+
+      applyCategoryFilter();
+      startReminderChecker();
+      setTimeout(checkReminders, 1000);
+
+
+      document.addEventListener('touchstart', (e) => {
+          if (!e.target.closest('.note-menu-btn') && !e.target.closest('.note-menu-content')) {
+              document.querySelectorAll('.note-menu').forEach(menu => {
+                  menu.classList.remove('show');
+              });
+          }
+      });
+
+      document.addEventListener('click', (e) => {
+          if (!e.target.closest('.note-menu-btn') && !e.target.closest('.note-menu-content')) {
+              document.querySelectorAll('.note-menu').forEach(menu => {
+                  menu.classList.remove('show');
+              });
+          }
+      });
+    </script>
+  </body>
+</html>
