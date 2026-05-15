@@ -300,11 +300,12 @@ def admin_profile():
         return redirect(url_for('admin_login'))
 
     conn = get_db_connection()
-    with conn.cursor(dictionary=True) as cursor:
+    cursor = conn.cursor(dictionary=True)
         
-        cursor.execute("SELECT * FROM users WHERE id=%s", (session['user_id'],))
-        admin = cursor.fetchone()
+    cursor.execute("SELECT * FROM users WHERE id=%s", (session['user_id'],))
+    admin = cursor.fetchone()
 
+    cursor.close()
     conn.close()
 
     return render_template(
