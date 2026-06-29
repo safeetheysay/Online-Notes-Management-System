@@ -3,7 +3,7 @@
 -- http://www.phpmyadmin.net
 --
 -- Host: localhost
--- Generation Time: May 13, 2026 at 08:22 PM
+-- Generation Time: Jun 29, 2026 at 11:01 AM
 -- Server version: 5.5.16
 -- PHP Version: 5.3.8
 
@@ -69,14 +69,15 @@ CREATE TABLE IF NOT EXISTS `user_notes` (
   `reminder` datetime DEFAULT NULL,
   `uploaded_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB  DEFAULT CHARSET=latin1 AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB  DEFAULT CHARSET=latin1 AUTO_INCREMENT=3 ;
 
 --
 -- Dumping data for table `user_notes`
 --
 
 INSERT INTO `user_notes` (`id`, `user_id`, `type`, `title`, `content`, `filename`, `checklist`, `color`, `category`, `pinned`, `reminder`, `uploaded_at`) VALUES
-(1, 3, 'text', 'hey bro ', 'hy blud ', NULL, NULL, NULL, 'study', 0, NULL, '2026-05-14 01:11:10');
+(1, 3, 'text', 'hey bro ', 'hy blud ', NULL, NULL, NULL, 'study', 0, NULL, '2026-05-14 01:11:10'),
+(2, 3, 'text', '', '', NULL, NULL, NULL, 'misc', 0, NULL, '2026-06-29 16:00:44');
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;

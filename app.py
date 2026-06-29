@@ -9,7 +9,6 @@ import os
 import mysql.connector
 import json
 
-
 app = Flask(__name__)
 app.secret_key = "secret123"
 
@@ -291,7 +290,6 @@ def register():
     return render_template('RegUser.html', home=True)
  
 
-
 @app.route('/admin_dashboard')
 @login_required
 def admin_profile():
@@ -310,9 +308,8 @@ def admin_profile():
 
     return render_template(
         'AdminHome.html',
-        admin=admin)
+        admin=admin, manage_user=True)
         
-
 @app.route('/user_login', methods=['GET', 'POST'])
 def user_login():
     if request.method == 'POST':
@@ -534,6 +531,55 @@ def user_settings():
 
     return render_template('UserSettings.html', user=user, dashboard=True)
 
+@app.route('/admin/manage_users', methods=['GET', 'POST'])
+def admin_manage_users():
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('admin_login'))
+    
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("SELECT * FROM users WHERE role='user' ORDER BY id DESC")
+    users = cursor.fetchall()
+
+    conn.close()
+    cursor.close()
+
+    return render_template('UserManager.html', admin=True, users=users, Dashboard=True)
+
+@app.route('/admin/delete_user/<int:user_id>', methods=['GET', 'POST'])
+def admin_delete_user(user_id):
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('admin_login'))
+    
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    try:
+        cursor.execute("SELECT * FROM users WHERE id = %s AND role = 'user'", (user_id,))
+        user = cursor.fetchone()
+        
+        if not user:
+            flash('User not found!', 'danger')
+            return redirect(url_for('admin_manage_users', dashboard=True))
+        
+        cursor.execute("DELETE FROM user_notes WHERE user_id = %s", (user_id,))
+        notes_deleted = cursor.rowcount
+        
+        cursor.execute("DELETE FROM users WHERE id = %s", (user_id,))
+        conn.commit()
+        
+        flash(f'User "{user["username"]}" and {notes_deleted} notes deleted successfully!', 'success')
+        
+    except Exception as e:
+        conn.rollback()
+        flash(f'Error deleting user: {str(e)}', 'danger')
+        
+    finally:
+        conn.close()
+        cursor.close()
+    
+    return redirect(url_for('admin_manage_users', dashboard=True))
 
 @app.route('/admin/update_profile', methods=['POST'])
 def admin_update_profile():
@@ -832,15 +878,17 @@ def delete_account():
     user_id = session['user_id']
     conn = get_db_connection()
     cursor = conn.cursor()
+
+    cursor.execute("DELETE FROM user_notes WHERE user_id = %s", (user_id,))
     cursor.execute("DELETE FROM users WHERE id = %s", (user_id,))
     conn.commit()
+
     cursor.close()
     conn.close()
 
     session.clear()
     flash("Your account has been deleted.")
     return redirect(url_for('user_login'))
-
 
 @app.route('/logout')
 @login_required
