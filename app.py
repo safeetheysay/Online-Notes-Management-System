@@ -12,11 +12,9 @@ import json
 app = Flask(__name__)
 app.secret_key = "secret123"
 
-
 app.config['UPLOAD_FOLDER'] = 'static/uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'gif'}
-
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in app.config['ALLOWED_EXTENSIONS']
@@ -38,7 +36,6 @@ def login_required(f):
         return f(*args, **kwargs)
     return wrapper
 
-
 @app.before_request
 def ensure_guest_id():
     guest_id = request.cookies.get('guest_id')
@@ -52,7 +49,6 @@ def set_guest_cookie(response):
     if 'guest_id' in session:
         response.set_cookie('guest_id', session['guest_id'], max_age=30*24*60*60)
     return response
-
 
 @app.route('/')
 def index():
@@ -215,7 +211,7 @@ def guest_dashboard():
 
 # These Routes are Commented out because the Guest Mode is now using cookies , if u want it to use database , uncomment these routes and create a DB Table named "guest_notes" 
 
-
+ 
 
 @app.route('/register_user', methods=['GET', 'POST'])
 def register():
@@ -224,7 +220,7 @@ def register():
         username = request.form.get('username', '').strip()
         email = request.form.get('email', '').strip()
         password = request.form.get('password', '')
-        phone = request.form.get('phone', '').strip()      # ✅ added
+        phone = request.form.get('phone', '').strip()     
         cnic = request.form.get('cnic', '').strip()  
 
         
@@ -262,7 +258,6 @@ def register():
 
                 save_path = os.path.join(upload_folder, unique_filename)
                 file.save(save_path)
-
                 
                 try:
                     img = Image.open(save_path)
